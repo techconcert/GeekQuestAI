@@ -13,12 +13,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Regenerate assets and make sure they are committed
+      - name: Regenerate the small font and make sure it is committed (the art, gfx_art.h, is made by art/gen.py)
         run: |
           pip install pillow
-          python tools/paint_dc.py
           python tools/png2tiles.py
-          git diff --exit-code lib/gamecore/src/assets_gen.h lib/gamecore/src/dc_art.h || (echo "the art tables are stale: run python tools/paint_dc.py && python tools/png2tiles.py and commit" && exit 1)
+          git diff --exit-code lib/gamecore/src/assets_gen.h || (echo "the font table is stale: run python tools/png2tiles.py and commit" && exit 1)
       # RECOVERY-CHANGE (chunk1): gates G4 and G5 (design 13.3). They need only Python.
       - name: Recovery lint (G4) and its self-test
         run: |

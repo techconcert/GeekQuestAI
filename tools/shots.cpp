@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
   gc_set_option(GC_OPT_SLEEP_MODE, 1);
   gc_set_date(2026, 11, 16, 1, 0);
   gc_set_status(0, "IP 192.168.1.42");
-  gc_set_status(3, "FW r4");
+  gc_set_status(3, "FW r8");
   gc_set_live_weather(GQ_W_CLEAR, 235, 0);
   gc_set_clock(9, 5, 1);
   run(1000); shot(dir, "start");     // a new game: one old server, a small number
@@ -107,6 +107,18 @@ int main(int argc, char** argv) {
   gc_set_option(GC_OPT_SLEEP_MODE, 0);
   for (int i = 0; i < 9000 && !gc_query(GQ_Q_HERO_ABED); i++) run(200);
   run(3000); shot(dir, "cot");
+  // the solar farm at night and in the evening rain, a hall full of liquid-cooled racks, the last room of the Robot Uprising
+  gc_set_option(GC_OPT_SLEEP_MODE, 1);
+  g_min = 21 * 60;
+  gc_debug(GQ_DBG_FORCE_JOB, GQ_ACT_INSPECT | (GQ_AREA_ROOF << 8)); wait(GQ_ACT_INSPECT, 3, GQ_AREA_ROOF); run(1200); shot(dir, "farm_night");
+  g_min = 18 * 60 + 5; gc_set_live_weather(GQ_W_RAIN, 124, 0); run(500); shot(dir, "farm_rain");
+  g_min = 12 * 60; gc_set_live_weather(GQ_W_SNOW, -25, 0);
+  gc_debug(GQ_DBG_DELIVERY, 0); wait(GQ_ACT_RECEIVE, 1, GQ_AREA_DOCK); run(3000); shot(dir, "dock_snow");
+  gc_debug(GQ_DBG_WATER_DOWN, 0); wait(GQ_ACT_WATER, 9, GQ_AREA_WATER); run(1500); shot(dir, "water_towers");
+  gc_debug(GQ_DBG_ADD_RACKS, 150);
+  gc_debug(GQ_DBG_FORCE_JOB, GQ_ACT_ROUNDS); wait(GQ_ACT_ROUNDS, -1, GQ_AREA_HALL); run(5000); shot(dir, "hall_full");
+  gc_debug(GQ_DBG_MISSION, 5 | (1234 << 3)); gc_debug(GQ_DBG_MISSION_ROOM, (int)gc_query(GQ_Q_MISSION_ROOMS) - 1);
+  run(1200); shot(dir, "overseer");
   printf("tlops %d racks %d aborts %d\n", (int)gc_query(GQ_Q_TLOPS), (int)gc_query(GQ_Q_RACKS), (int)gc_query(GQ_Q_ABORTS));
   return 0;
 }

@@ -372,19 +372,14 @@ static void build_map(void) {
     default: build_room(); break;
   }
   s_nav_x = -1;
-  gc_mark_all_dirty();
 }
 
 static void rebuild(int area) { if (D.area == area) build_map(); }
 
 // ------------------------------------------------------------------ the technician
-static void hero_mark(void) { mark_rows(D.hy - 22, 40); }
-
 static void hero_place(int tx, int ty) {
-  hero_mark();
   D.hx = (int16_t)(tx * 16); D.hy = (int16_t)(ty * 16);
   D.walk_acc = 0;
-  hero_mark();
 }
 
 static void robots_validate(void) {
@@ -434,11 +429,9 @@ static int walk_to(int tx, int ty, uint32_t dt) {
       if (best < 0) { hero_place(tx, ty); return 1; }
       D.hdir = (uint8_t)best;
     }
-    hero_mark();
     if (D.hdir == DIR_DOWN) D.hy++; else if (D.hdir == DIR_UP) D.hy--;
     else if (D.hdir == DIR_LEFT) D.hx--; else D.hx++;
     if (++D.hsub >= 6) { D.hsub = 0; D.hstep = (uint8_t)((D.hstep + 1) & 3); }
-    hero_mark();
   }
   return 0;
 }
@@ -476,7 +469,7 @@ static int farm_go(int slot, int tx, int ty, uint32_t dt) { return farm_scr_go(s
 static void job_done(void) {
   D.job = GQ_ACT_NONE; D.ph = 0; D.t = 0; D.job_ms = 0; D.stun = 0;
   D.hitem = -1; D.hemote = -1;
-  if (D.hpose != POSE_STAND) { D.hpose = POSE_STAND; hero_mark(); }
+  if (D.hpose != POSE_STAND) { D.hpose = POSE_STAND; }
   D.wire_slot = -1; D.wire_stage = 0;
 }
 
@@ -487,12 +480,11 @@ static void job_start(int job, int arg) {
 
 // Stands and works for `ms`. Returns 1 when the time is up.
 static int work(uint32_t dt, uint32_t ms, int icon, int pose) {
-  if (D.hpose != pose) { D.hpose = (uint8_t)pose; hero_mark(); }
+  if (D.hpose != pose) { D.hpose = (uint8_t)pose; }
   D.hemote = (int8_t)icon;
   D.t += dt;
   if (D.t < ms) return 0;
   D.t = 0; D.hpose = POSE_STAND; D.hemote = -1;
-  hero_mark();
   return 1;
 }
 
@@ -612,7 +604,7 @@ static int fight_step(int idx, uint32_t dt) {
   if (!r->on || !r->glitch) return 1;
   if (D.stun > 0) {
     D.stun = (int16_t)(D.stun - (int16_t)dt);
-    if (D.stun <= 0) { D.stun = 0; D.hpose = POSE_STAND; hero_mark(); if (D.hhp == 0) return 2; }
+    if (D.stun <= 0) { D.stun = 0; D.hpose = POSE_STAND; if (D.hhp == 0) return 2; }
     return 0;
   }
   int rtx = (r->x + 8) >> 4, rty = (r->y + 8) >> 4;
@@ -622,7 +614,7 @@ static int fight_step(int idx, uint32_t dt) {
   if (!near) { D.hemote = I_ALERT; walk_to(rtx, rty, dt); D.t = 0; return 0; }
   r->wait = 400;                                   // he holds it in place
   if (dx) D.hdir = (uint8_t)(dx < 0 ? DIR_LEFT : DIR_RIGHT); else if (dy) D.hdir = (uint8_t)(dy < 0 ? DIR_UP : DIR_DOWN);
-  if (D.hpose != POSE_WORK) { D.hpose = POSE_WORK; hero_mark(); }
+  if (D.hpose != POSE_WORK) { D.hpose = POSE_WORK; }
   D.hemote = I_WRENCH;
   D.t += dt;
   if (D.t < 1300) return 0;
@@ -630,7 +622,6 @@ static int fight_step(int idx, uint32_t dt) {
   if (gc_rnd() % 100 < 68) {
     r->flash = 3;
     if (r->hp) r->hp--;
-    mark_rows(r->y - 8, 32);
     if (!r->hp) {
       r->glitch = 0; r->hp = 3; r->wait = 3000;
       if (idx >= 4) r->on = 0;
@@ -644,7 +635,6 @@ static int fight_step(int idx, uint32_t dt) {
   } else {
     if (D.hhp) D.hhp--;
     D.hpose = POSE_HURT; D.hemote = -1; D.stun = 1200;
-    hero_mark();
   }
   return 0;
 }
@@ -775,7 +765,6 @@ static void job_mission(uint32_t dt) {
     if (!work(dt, 30000, icon, POSE_WORK)) return;
     n->done = 1;
     g_obj[n->y][n->x] = (uint8_t)(g_obj[n->y][n->x] == T_CONSOLE ? (int)T_CONSOLE_OK : (int)THEMES[D.m_theme & 3].node_ok);
-    mark_rows(n->y * 16, 16);
     return;
   }
   if (!walk_to(D.exit_x, D.exit_y, dt)) return;
@@ -860,7 +849,7 @@ static void job_install(uint32_t dt) {
       if (!hall_go(slot, 7, 3, dt)) return;
       g_rack[slot] |= RK_WIRED;
       D.wire_slot = -1; D.wire_stage = 0; D.hemote = -1;
-      touch(); gc_mark_all_dirty();
+      touch();
       D.ph = 7;
       return;
     case 7:
@@ -870,7 +859,7 @@ static void job_install(uint32_t dt) {
     case 8:
       if (!work(dt, 90000, I_SNIPS, POSE_WORK)) return;
       g_rack[slot] |= RK_PATCHED;
-      touch(); gc_mark_all_dirty();
+      touch();
       D.ph = 9;
       return;
     default:
@@ -1137,7 +1126,6 @@ static void job_bed(uint32_t dt) {
   if (D.ph == 0) {
     if (!go(A_OFFICE, 10, 5, dt)) return;
     D.hpose = POSE_BED; D.hemote = I_ZZZ; D.ph = 1; D.t = 0;
-    hero_mark();
     return;
   }
   D.t += dt;
@@ -1240,7 +1228,6 @@ static void robots_tick(uint32_t dt) {
         }
         if (!moved) { r->wait = 1000; break; }
       }
-      mark_rows(r->y - 8, 32);
       if (r->dir == DIR_DOWN) r->y++; else if (r->dir == DIR_UP) r->y--;
       else if (r->dir == DIR_LEFT) r->x--; else r->x++;
       r->anim++;
@@ -1254,7 +1241,6 @@ static void truck_tick(uint32_t dt) {
   while (D.truck_acc >= 16) {
     D.truck_acc = (uint16_t)(D.truck_acc - 16);
     D.truck_x--;
-    if (D.area == A_DOCK) mark_rows(9 * 16, 32);
     if (D.truck == 1 && D.truck_x <= 8 * 16) { D.truck = 2; rebuild(A_DOCK); break; }
     if (D.truck == 3 && D.truck_x < -52) { D.truck = 0; break; }
   }
@@ -1266,7 +1252,7 @@ static void look_tick(void) {
   int outdoor = D.area == A_ROOF || D.area == A_DOCK || (D.area == A_MISSION && D.m_theme == 1);
   int r = 256, g = 256, b = 256;
   if (outdoor) {
-    if (h >= 20 || h < 5) { r = 110; g = 125; b = 190; }
+    if (h >= 20 || h < 5) { r = 140; g = 152; b = 214; }
     else if (h < 7 || h >= 18) { r = 240; g = 200; b = 180; }
     int wx = dc_wx();
     if (wx == GQ_W_RAIN || wx == GQ_W_STORM || wx == GQ_W_FOG) { r = r * 200 >> 8; g = g * 205 >> 8; b = b * 215 >> 8; }
@@ -1380,7 +1366,7 @@ void dc_tick(uint32_t dt) {
     if (m < prev && prev - m > 600) new_day();
     on_minute();
   }
-  if (D.curtain) { D.curtain = (uint16_t)(D.curtain > dt ? D.curtain - dt : 0); if (!D.curtain) gc_mark_all_dirty(); }
+  if (D.curtain) { D.curtain = (uint16_t)(D.curtain > dt ? D.curtain - dt : 0); }
   truck_tick(dt);
   hero_tick(dt);
   robots_tick(dt);
@@ -1393,7 +1379,6 @@ void dc_tick(uint32_t dt) {
     if (v < t) v += (t - v + 5) / 6; else if (v > t) v -= (v - t + 5) / 6;
     D.tlops_shown = v;
     for (int i = 0; i < DC_ROBOTS; i++) if (D.rb[i].flash) D.rb[i].flash--;
-    gc_mark_all_dirty();
   }
   look_tick();
   dc_ui_tick(dt);

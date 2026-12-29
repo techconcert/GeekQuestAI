@@ -23,7 +23,7 @@ in your browser) and `SHA256SUMS.txt`. Flash `SDP_GeekQuestAI_quest_*.bin` on th
 
 ## What the game looks like
 
-Screenshots from the game core the clock runs, one per room.
+Screenshots from the game core the clock runs, at twice the size of the clock's screen.
 
 | Server hall | Pulling a cable | Network room |
 |---|---|---|
@@ -33,9 +33,9 @@ Screenshots from the game core the clock runs, one per room.
 |---|---|---|
 | ![Loading dock](docs/screenshots/dock.png) | ![Water plant down](docs/screenshots/water.png) | ![Water plant](docs/screenshots/water_ok.png) |
 
-| Roof | Office | Asleep on the cot |
+| Solar farm | Office | Asleep on the cot |
 |---|---|---|
-| ![Roof](docs/screenshots/roof.png) | ![Office](docs/screenshots/office.png) | ![Cot](docs/screenshots/cot.png) |
+| ![Solar farm](docs/screenshots/roof.png) | ![Office](docs/screenshots/office.png) | ![Cot](docs/screenshots/cot.png) |
 
 | Hardware store | At the checkout | A new game |
 |---|---|---|
@@ -48,6 +48,14 @@ Screenshots from the game core the clock runs, one per room.
 | Second floor | Resource bars | Resource bars (other view) | Solar farm, second screen |
 |---|---|---|---|
 | ![Floor 2](docs/screenshots/floor2.png) | ![Power and cooling](docs/screenshots/resources_b.png) | ![TLOPS](docs/screenshots/resources_a.png) | ![Farm](docs/screenshots/farm2.png) |
+
+| Farm at night | Farm in the evening rain | Snow on the dock |
+|---|---|---|
+| ![Farm at night](docs/screenshots/farm_night.png) | ![Rain](docs/screenshots/farm_rain.png) | ![Snow](docs/screenshots/dock_snow.png) |
+
+| More cooling towers | A full floor of liquid-cooled racks | The end of the Robot Uprising |
+|---|---|---|
+| ![Cooling towers](docs/screenshots/water_towers.png) | ![Full hall](docs/screenshots/hall_full.png) | ![Overseer](docs/screenshots/overseer.png) |
 
 ## How it plays
 
@@ -121,39 +129,7 @@ Read [docs/RECOVERY.md](docs/RECOVERY.md) once, before the first install.
 ## The clock's web pages
 
 Open `http://<clock IP>/`. The status page shows firmware, WiFi, network health, memory and
-uptime. **Update firmware** and **Clock settings** are buttons in the first tile, **WiFi setup** is
-in the Network tile.
-
-**Update firmware** (`/update`): choose a `.bin` by hand, or press **Check for a new version**: your
-browser (not the clock) asks GitHub for `latest.json` on the `builds` branch, tells you if a newer
-build exists, and **Download it** loads the file into the page for you; you then press **Upload and
-install**. The clock itself never talks to GitHub. The same checks run on the file as for a manual upload.
-
-**Switch game mode** (under Firmware update): one button per other game (GeekQuest and MiniGodus; the
-game this clock already runs is not listed). Press one and your browser reads that game's `latest.json`
-from its own public `builds` branch (read only) and shows the latest version. It warns that the game you
-are playing now is not carried over (each game has its own save; a MiniGodus world save does not carry
-over either; WiFi and settings stay). After you confirm, it downloads the `.bin` and sends it through the
-normal upload and its checks. When the install has finished and the clock is about to restart, every
-button on the page is greyed out and cannot be clicked. The box has its own script block, so the upload
-form works even if it fails. The clock itself never talks to GitHub.
-
-**Clock settings** are buttons in the first tile, **WiFi setup** is
-in the Network tile.
-
-**Update firmware** (`/update`): choose a `.bin` by hand, or press **Check for a new version**: your
-browser (not the clock) asks GitHub for `latest.json` on the `builds` branch, tells you if a newer
-build exists, and **Download it** loads the file into the page for you; you then press **Upload and
-install**. The clock itself never talks to GitHub. The same checks run on the file as for a manual upload.
-
-**Switch game mode** (under Firmware update): pick GeekQuest (the village), GeekQuestAI or MiniGodus (the world), press **Look up
-latest version**, and your browser reads that game's `latest.json` from its own public `builds` branch
-(read only). It shows the version, warns that the game you are playing now is not carried over (each game
-has its own save; a MiniGodus world save does not carry over either; WiFi and settings stay), and after you
-confirm it downloads the `.bin` and sends it through the normal upload and its checks. It has its own
-script block, so the upload form works even if it fails. The clock itself never talks to GitHub.
-
-**Clock settings** (`/config`):
+uptime. **Update firmware** and **Clock settings** (`/config`):
 
 - **Weather:** search a city (foreign places work), or type latitude and longitude. Celsius is the
   default, Fahrenheit is an option. The clock asks [Open-Meteo](https://open-meteo.com/) (free, no
@@ -246,9 +222,12 @@ up time, set the live weather and sleep mode, call a delivery truck, break the w
 go rogue, **start any mission**, add racks and panels, or put the technician in any room.
 `tools/shots.cpp` renders the README screenshots from the same core.
 
-Art: tiles and sprites are `assets/src/*.png` on a 16x16 grid with the 16-colour palette in
-`tools/palette.py`. They are painted by `tools/paint_dc.py` (the technician and the weather icons come from
-the GeekQuest sheets in `assets/base/`). After editing run `python tools/paint_dc.py && python tools/png2tiles.py`.
+Art: everything is made by the Python scripts in `art/` (small 3D models drawn with one light, painted objects, ground
+textures; letters from Inter Bold, SIL Open Font License). `python3 art/gen.py sheet.png` (numpy, Pillow, the `fonts-inter`
+package) writes `lib/gamecore/src/gfx_art.h`, which is committed, and a contact sheet. The small 5x7 font and its table come from
+`tools/png2tiles.py`. `docs/DESIGN-R8.md` is the spec of this look; the look up to r7 is in `archive/r7/`.
+
+`tools/clockbench/run.sh` counts the instructions per picture on the clock's processor in QEMU.
 
 ## Repository layout
 
@@ -257,19 +236,22 @@ firmware/        ESP8266 entry (main.cpp), ST7789 driver, recovery layer (safety
                  weather (wxnet.cpp), sleep schedule (nightmode.cpp), settings page (config.cpp)
 lib/gamecore/    portable game core (no heap, no libc), used by the firmware and the preview
 lib/gqsafe/      pure decision code of the recovery layer (boot counters, WiFi ladder, upload checks)
-assets/src/      editable PNG sheets
-tools/           asset converter, version stamp, .bin safety checks, source lint, CI guards
+art/             the scripts that make the art
+archive/         what earlier releases used, for reference
+tools/           font converter, clock benchmark, version stamp, .bin safety checks, source lint, CI guards
 firmware/config_page.h  source of the /config page; the firmware serves the gzip copy in config_page_gz.h (run tools/gen_config_gz.py after editing it, CI verifies)
-docs/            the owner's recovery guide, screenshots
+docs/            the owner's recovery guide, the design of r8, screenshots
 preview/         browser preview (WebAssembly)
 test/            host tests
 ```
 
 ## How it draws
 
-No full framebuffer (115 KB would not fit). The screen is 15 strips of 240x16 pixels; only strips
-that changed are redrawn and sent. Art is stored as 4-bit indexed tiles in flash and expanded
-through a 16-colour palette, which also makes the day/night tints cheap.
+No full framebuffer (115 KB would not fit). The screen is 15 strips of 240x16 pixels, each made of ten blocks of 24 pixels.
+Every room is a list of things to draw, sorted by depth, so the technician walks in front of and behind racks, crates and trucks.
+Every tick the game works out a signature per block from what stands on it, and only blocks whose signature changed are drawn and
+sent. `test/test_dirty.cpp` proves pixel for pixel that this equals a full redraw, in every room, weather and mission. Sprites have
+their own size, 14 colours a group and a soft ground shadow; the hour of the day tints the palettes, screens and lamps keep glowing.
 
 ## License
 
