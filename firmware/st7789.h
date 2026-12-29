@@ -9,6 +9,8 @@ namespace lcd {
 void begin();
 // Push a 240 x h block of big-endian RGB565 pixels starting at row y.
 void pushRows(int y, int h, const uint16_t* px);
+// Push a w x h block at x, y; px points at its first pixel inside a buffer whose rows are 240 pixels long.
+void pushRect(int x, int y, int w, int h, const uint16_t* px);
 void fill(uint16_t color_be);
 // 0..100 %. 0 = backlight off.
 void setBrightness(int percent);
@@ -17,7 +19,7 @@ int brightness();
 void setMadctl(uint8_t v);
 void setInversion(bool on);
 // R3 S1: display off + sleep in + backlight off; wake() re-runs begin() (hardware reset, init sequence, black, backlight).
-// While asleep pushRows/fill/setBrightness/setMadctl/setInversion only record state. Called from nightmode.cpp only.
+// While asleep pushRows/pushRect/fill/setBrightness/setMadctl/setInversion only record state. Called from nightmode.cpp only.
 void sleep();
 void wake();
 bool asleep();
